@@ -1,0 +1,86 @@
+{% extends "templates/base.html" %}
+
+{% block content %}
+  
+  <ol class="breadcrumb mb-2">
+    <li class="breadcrumb-item active">{{ parametros.title }}</li>
+  </ol>
+
+  {# --- 1. MOSTRA ERRO (se o back-end cair) --- #}
+  {% if erro %}
+    <div class="alert alert-danger" role="alert">
+      <strong>Erro ao carregar dados:</strong> {{ erro }}
+    </div>
+  {% endif %}
+
+  {# --- 2. FORMULÁRIO DE CADASTRO (INSERT) --- #}
+  <div class="card mb-4">
+    <div class="card-header">
+      <i class="fas fa-plus-circle me-1"></i>
+      Novo Plano de Contas
+    </div>
+    <div class="card-body">
+      {# Este formulário envia os dados para a rota POST /InsertPlanoContas #}
+      <form action="/plano_contas/InsertPlanoContas" method="POST">
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="codigo_conta" class="form-label">Código da Conta</label>
+            <input type="text" class="form-control" id="codigo_conta" name="codigo_conta" required>
+          </div>
+          <div class="col-md-7 mb-3">
+            <label for="descricao" class="form-label">Descrição</label>
+            <input type="text" class="form-control" id="descricao" name="descricao" required>
+          </div>
+          <div class="col-md-2 d-flex align-items-end mb-3">
+            <button type="submit" class="btn btn-primary w-100">Salvar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# --- 3. TABELA DE LISTAGEM (GETALL / DELETE) --- #}
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-table me-1"></i>
+      Plano de Contas Cadastrados
+    </div>
+    <div class="card-body">
+      <table class="table table-bordered table-striped">
+        <thead>
+          <tr>
+            <th style="width: 10%;">ID</th>
+            <th style="width: 20%;">Código</th>
+            <th>Descrição</th>
+            <th style="width: 15%;">Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {# Loop Nunjucks: Itera sobre a variável 'data' vinda do controller #}
+          {% for conta in data %}
+          <tr>
+            <td>{{ conta.id }}</td>
+            <td>{{ conta.codigo_conta }}</td>
+            <td>{{ conta.descricao }}</td>
+            <td>
+              {# Este formulário envia o ID para a rota POST /DeletePlanoContas #}
+              <form action="/plano_contas/DeletePlanoContas" method="POST" style="display:inline;" onsubmit="return confirm('Tem certeza que deseja remover este item?');">
+                <input type="hidden" name="id" value="{{ conta.id }}">
+                <button type="submit" class="btn btn-danger btn-sm">
+                  <i class="fas fa-trash-alt me-1"></i> Remover
+                </button>
+              </form>
+            </td>
+          </tr>
+          {# Se não houver dados, mostra uma mensagem #}
+          {% else %}
+          <tr>
+            <td colspan="4" class="text-center">Nenhum plano de contas cadastrado.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+{% endblock %}

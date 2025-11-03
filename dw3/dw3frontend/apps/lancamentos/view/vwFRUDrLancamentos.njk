@@ -1,0 +1,162 @@
+{% extends "templates/base.html" %}
+
+{% block content %}
+{# MUDANÇA: Renomeado o x-data para lancamentoForm() #}
+<div x-data="lancamentoForm()">
+  <ol class="breadcrumb mb-2">
+    <li class="breadcrumb-item active">{{title}}</li>
+  </ol>
+  <div class="row">
+    <div class="col-12">
+      <div class="card-header">
+        {{title}}
+      </div>
+      <div class="card-body">
+        <div class="">
+          <form>
+            <div class="row">
+              {# --- NOVO CAMPO: Data do Lançamento --- #}
+              <div class="col-md-3">
+                <div class="form-group">
+                  <label for="data_lancamento">Data do Lançamento</label>
+                  <input type="date" class="form-control" id="data_lancamento" required="required" x-model="form.data_lancamento" x-bind:disabled="disabled">
+                </div>
+              </div>
+              {# --- NOVO CAMPO: Valor --- #}
+              <div class="col-md-3">
+                <div class="form-group">
+                  <label for="valor">Valor</label>
+                  <input type="number" step="0.01" class="form-control" id="valor" required="required" x-model="form.valor" x-bind:disabled="disabled">
+                </div>
+              </div>
+            </div>
+
+            {# --- CAMPO ALTERADO: Plano de Contas (Dropdown) --- #}
+            <div class="form-group col-md-6">
+              <label for="id_plano_contas">Plano de Contas</label>
+              <select class="form-select" id="id_plano_contas" x-model="form.id_plano_contas" x-bind:disabled="disabled" name="id_plano_contas">
+                {# MUDANÇA: Loop na variável 'plano_contas' (vinda do controller) #}
+                {% for reg in plano_contas %}
+                  {# MUDANÇA: Compara o ID do lançamento com o ID do plano de contas #}
+                  <option value="{{reg.id}}" {% if data.id_plano_contas == reg.id %}selected{% endif %}>
+                    {{reg.codigo_conta}} - {{reg.descricao}}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            {# --- CAMPO ALTERADO: Histórico --- #}
+            <div class="form-group col-md-6">
+              <label for="historico">Histórico</label>
+              <input type="text" class="form-control" id="historico" x-model="form.historico" x-bind:disabled="disabled">
+            </div>
+
+            {# --- BOTÕES --- #}
+            <button type="button" @click="updateForm()" x-show="!disabled" class="btn btn-primary mt-4">Salvar</button>
+            <button type="button" @click="deleteForm()" x-show="!disabled" class="btn btn-danger mt-4">Remover</button>
+            {# MUDANÇA: Link de retorno #}
+            <a href="/lancamentos/ManutLancamentos" class="btn btn-info mt-4 ml-2" role="button" aria-disabled="true">Retornar</a>
+          </form>
+
+          {# --- Mensagem de Erro/Sucesso --- #}
+          <div class="mt-3">
+            <template x-if="message">
+              <div :class="messageClass" x-text="message"></div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.onload = function () {
+    windowOnLoad();
+    const localErro = "{{erro}}";
+    if (localErro != "") {
+      alert("[vwFRUDrLancamentos|onload] Servidor retornou o erro:" + localErro);
+    }
+  };
+
+  // --- MUDANÇA: SCRIPT ALPINO PARA LANÇAMENTOS ---
+  function lancamentoForm() {
+    return {
+      // MUDANÇA: Campos do formulário inicializados com dados do Nunjucks
+      form: {
+        id: "{{data.id}}",
+        data_lancamento: "{{data.data_lancamento}}",
+        id_plano_contas: "{{data.id_plano_contas}}",
+        valor: "{{data.valor}}",
+        historico: "{{data.historico}}",
+        deleted: false
+      },
+      message: '',
+      messageClass: '',
+      disabled: {{disabled}}, // Define se a tela é "View" (true) ou "Edit" (false)
+
+      // MUDANÇA: Função para Atualizar
+      async updateForm() {
+        try {
+          // MUDANÇA: URL da API
+          const response = await fetch('/lancamentos/UpdateLancamentos', {
+            method: 'POST',
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(this.form)
+          });
+
+          const result = await response.json();
+          if (result.status == "ok") {
+            alert("Lançamento atualizado com sucesso");
+            window.location.href = "/lancamentos/ManutLancamentos"; // Volta para a lista
+          } else {
+            const errorData = result.status;
+            this.message = `Erro! Não foi possível atualizar o lançamento: ${errorData}`;
+            this.messageClass = 'alert alert-danger';
+          }
+        } catch (error) {
+          this.message = `Erro de conexão: ${error.message}`;
+          this.messageClass = 'alert alert-danger';
+        }
+      },
+
+      // MUDANÇA: Função para Deletar
+      async deleteForm() {
+        if (!confirm('Tem certeza que deseja remover este lançamento?')) {
+          return;
+        }
+
+        try {
+          // MUDANÇA: URL da API
+          const response = await fetch('/lancamentos/DeleteLancamentos', {
+            method: 'POST',
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(this.form) // Envia o formulário (o back-end só precisa do 'id')
+          });
+
+          const result = await response.json();
+          if (result.status == "ok") {
+            alert("Lançamento removido com sucesso");
+            // MUDANÇA: Volta para a lista
+            window.location.href = "/lancamentos/ManutLancamentos";
+          } else {
+            const errorData = result.status;
+            this.message = `Erro! Não foi possível remover o lançamento: ${errorData}`;
+            this.messageClass = 'alert alert-danger';
+          }
+        } catch (error) {
+          this.message = `Erro de conexão: ${error.message}`;
+          this.messageClass = 'alert alert-danger';
+        }
+      },
+
+      // (Função ResetForm removida pois não é usada nesta tela)
+    };
+  }
+</script>
+
+{% endblock %}

@@ -1,0 +1,43 @@
+### Seta o token (pego do arquivo testPlanoContas.rest)
+@accessToken = {{loginAutenticado.response.body.$.token}}
+
+### Seta o host (use a porta 40001)
+@host = http://localhost:40001
+
+
+### (LANÇAMENTOS) teste de inserção
+# Precisa que um plano de contas (ex: id 1) já exista
+POST {{host}}/insertLancamentos HTTP/1.1
+content-type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InF3ZSIsImlhdCI6MTc2MTkzODkxMiwiZXhwIjoxNzY0NTMwOTEyfQ.wVALyMzxGhscqnj4j-nutUWf7MrkCv56_zypj4Ji7co
+
+{ 
+  "id_plano_contas": 1, 
+  "data_lancamento": "2025-10-31",
+  "valor": 1500.50,
+  "historico": "Pagamento aluguel referente a Outubro"
+}
+
+### (LANÇAMENTOS) teste de buscar todos
+GET {{host}}/getAllLancamentos HTTP/1.1
+content-type: application/json
+Authorization: Bearer {{accessToken}}
+
+
+### (LANÇAMENTOS) teste de buscar por ID
+POST {{host}}/getLancamentosByID HTTP/1.1
+content-type: application/json
+Authorization: Bearer {{accessToken}}
+
+{    
+  "id": 1
+}
+
+### (LANÇAMENTOS) teste de deleção
+POST {{host}}/deleteLancamentos HTTP/1.1
+content-type: application/json
+Authorization: Bearer {{accessToken}}
+
+{    
+  "id": 1
+}

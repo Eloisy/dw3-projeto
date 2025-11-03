@@ -1,0 +1,106 @@
+{% extends "templates/base.html" %}
+
+{% block content %}
+
+  <ol class="breadcrumb mb-2">
+    {# MUDANÇA: O controller agora envia 'title' dentro de 'parametros' no projeto do professor, mas o código antigo usa 'title' solto. Vamos checar o controller... #}
+    {# O ctlLancamentos que colei envia 'title' solto. Então {{title}} está correto. #}
+    <li class="breadcrumb-item active">{{title}}</li>
+  </ol>
+  <div class="row">
+    <div class="col-xl-12">
+
+      <div class="card-header">
+      {# MUDANÇA: Título do Card #}
+        Manutenção de Lançamentos
+      </div>
+
+      <div class="card-body">
+        <div class="">
+          <div style="margin-bottom: 15px;">
+            {# MUDANÇA: Link para a rota de Insert de Lançamentos #}
+            <a href="/lancamentos/InsertLancamentos" class="btn btn-primary">
+              Inserir novo lançamento
+            </a>
+          </div>
+
+          <div style="background-color: #f8f9fa">
+            {# MUDANÇA: ID da tabela #}
+            <table id="tabLancamentos" class="display" style="width:100%">
+              <thead>
+                <tr>
+                  {# MUDANÇA: Colunas da tabela #}
+                  <th>Ação</th>
+                  <th>Data</th>
+                  <th>Plano de Contas</th>
+                  <th>Histórico</th>
+                  <th>Valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {# O loop em 'data' está correto #}
+                {% for reg in data %}
+                  <tr>
+                    <td>
+                      {# MUDANÇA: Link para ViewLancamentos, usando a chave primária 'id' #}
+                      <a href="/lancamentos/ViewLancamentos/{{ reg.id }}"  title="Visualizar">
+                        <i class="fas fa-search"></i>
+                      </a>
+
+                      {# MUDANÇA: Link para UpdateLancamentos, usando a chave primária 'id' #}
+                      <a href="/lancamentos/UpdateLancamentos/{{ reg.id }}" title="Atualizar" style="margin-left: 10px;">
+                        <i class="fas fa-pencil-alt"></i>
+                      </a>
+                    </td>
+                    {# MUDANÇA: Campos de dados #}
+                    <td>{{ reg.data_lancamento }}</td>
+                    <td>{{ reg.descricao_plano_conta }}</td> {# Veio do JOIN no back-end #}
+                    <td>{{ reg.historico }}</td>
+                    <td>{{ reg.valor }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.onload = function () {
+      windowOnLoad();
+      //@ Caso tenha dado erro no servidor frontEnd, ele será mostrado aqui.
+      const localErro = "{{erro}}";
+      if (localErro != "") {
+        {# MUDANÇA: Mensagem de erro #}
+        alert("[vwManutLancamentos|onload] Servidor retornou o erro:" + localErro);
+      }
+
+      {# MUDANÇA: Inicia o DataTable com formatação de data e moeda #}
+      new DataTable('#tabLancamentos', {
+        columnDefs: [
+          {
+            // Coluna 1 (Data)
+            targets: 1, 
+            render: function (data) {
+              // O back-end já manda 'YYYY-MM-DD', vamos formatar para 'DD/MM/YYYY'
+              return moment(data).format('DD/MM/YYYY');
+            }
+          },
+          {
+            // Coluna 4 (Valor)
+            targets: 4, 
+            render: function (data) {
+              // Formata como moeda BRL
+              return parseFloat(data).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+          }
+        ]
+      });
+    };
+  </script>
+
+{% endblock %}

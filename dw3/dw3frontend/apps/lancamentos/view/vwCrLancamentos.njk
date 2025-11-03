@@ -1,0 +1,140 @@
+{% extends "templates/base.html" %}
+
+{% block content %}
+{# MUDANÇA: Renomeado o x-data para lancamentoForm() #}
+<div x-data="lancamentoForm()">
+  <ol class="breadcrumb mb-2">
+    <li class="breadcrumb-item active">{{title}}</li>
+  </ol>
+  <div class="row">
+    <div class="col-12">
+      <div class="card-header">
+        {{title}} {# O controller já envia o título correto #}
+      </div>
+      <div class="card-body">
+        <div class="">
+          <form>
+            <div class="row">
+              {# --- NOVO CAMPO: Data do Lançamento --- #}
+              <div class="col-md-3">
+                <div class="form-group">
+                  <label for="data_lancamento">Data do Lançamento</label>
+                  <input type="date" class="form-control" id="data_lancamento" x-model="form.data_lancamento" required="required">
+                </div>
+              </div>
+
+              {# --- NOVO CAMPO: Valor --- #}
+              <div class="col-md-3">
+                <div class="form-group">
+                  <label for="valor">Valor</label>
+                  <input type="number" step="0.01" class="form-control" id="valor" x-model="form.valor" required="required">
+                </div>
+              </div>
+            </div>
+
+            {# --- CAMPO ALTERADO: Plano de Contas (Dropdown) --- #}
+            <div class="form-group col-md-6">
+              <label for="id_plano_contas">Plano de Contas</label>
+              {# MUDANÇA: x-model e id #}
+              <select class="form-select" id="id_plano_contas" x-model="form.id_plano_contas" required="required">
+                <option value="">Selecione...</option>
+                {# MUDANÇA: Loop na variável 'plano_contas' (vinda do controller) #}
+                {% for reg in plano_contas %}
+                  <option value="{{reg.id}}">{{reg.codigo_conta}} - {{reg.descricao}}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            {# --- CAMPO ALTERADO: Histórico --- #}
+            <div class="form-group col-md-6">
+              <label for="historico">Histórico</label>
+              <input type="text" class="form-control" id="historico" x-model="form.historico">
+            </div>
+
+            {# --- BOTÕES --- #}
+            <button type="button" @click="insertForm()" class="btn btn-primary mt-4">Salvar</button>
+            {# MUDANÇA: Link de retorno #}
+            <a href="/lancamentos/ManutLancamentos" class="btn btn-info mt-4 ml-2" role="button" aria-disabled="true">Retornar</a>
+          </form>
+
+          {# --- Mensagem de Erro/Sucesso --- #}
+          <div class="mt-3">
+            <template x-if="message">
+              <div :class="messageClass" x-text="message"></div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.onload = function () {
+    windowOnLoad();
+    const localErro = "{{erro}}";
+    if (localErro != "") {
+      alert("[vwCrLancamentos|onload] Servidor retornou o erro:" + localErro);
+    }
+  };
+
+  // --- MUDANÇA: SCRIPT ALPINO PARA LANÇAMENTOS ---
+  function lancamentoForm() {
+    return {
+      // MUDANÇA: Campos do formulário
+      form: {
+        data_lancamento: '',
+        id_plano_contas: '',
+        valor: '',
+        historico: '',
+        deleted: false // (O back-end não usa isso, mas mantemos o padrão)
+      },
+      message: '',
+      messageClass: '',
+
+      async insertForm() {
+        try {
+          // MUDANÇA: URL da API
+          const response = await fetch('/lancamentos/InsertLancamentos', {
+            method: 'POST',
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(this.form)
+          });
+
+          const result = await response.json();
+          if (result.status == "ok") {
+            // MUDANÇA: Mensagem de sucesso
+            alert("Lançamento cadastrado com sucesso");
+            this.resetForm();
+          } else {
+            const errorData = result.status;
+            // MUDANÇA: Mensagem de erro
+            this.message = `Erro! Não foi possível cadastrar o lançamento: ${errorData}`;
+            this.messageClass = 'alert alert-danger';
+          }
+        } catch (error) {
+          this.message = `Erro de conexão: ${error.message}`;
+          this.messageClass = 'alert alert-danger';
+        }
+      },
+
+      // MUDANÇA: Resetar os campos corretos
+      resetForm() {
+        this.form = {
+          data_lancamento: '',
+          id_plano_contas: '',
+          valor: '',
+          historico: '',
+          deleted: false
+        };
+        this.message = false;
+        // Foca no primeiro campo após salvar
+        document.getElementById('data_lancamento').focus();
+      }
+    };
+  }
+</script>
+
+{% endblock %}

@@ -1,0 +1,15 @@
+### teste de login
+POST http://localhost:40001/Login HTTP/1.1
+content-type: application/json
+
+{
+    "UserName": "admin",
+    "Password": "admin"
+}
+### teste de logout
+POST http://localhost:40001/Logout HTTP/1.1
+content-type: application/json
+
+{
+
+}
